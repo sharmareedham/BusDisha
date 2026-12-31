@@ -20,6 +20,10 @@ allowed_origins = [
     for origin in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
     if origin.strip()
 ]
+# Always allow the live site, even if the ALLOWED_ORIGINS setting is missing
+for origin in ("https://busmitra-red.vercel.app",):
+    if origin not in allowed_origins:
+        allowed_origins.append(origin)
 
 app.add_middleware(
     CORSMiddleware,
