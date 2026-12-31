@@ -3,7 +3,7 @@ import re
 import secrets
 from datetime import datetime, timedelta
 from typing import Literal, Optional
-
+from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -63,7 +63,25 @@ with db() as _conn:
     create_tables(_conn)
     migrate(_conn)
 
+def seed_demo_data_if_empty():
+    """On a brand-new database, load the demo bus data from demo_data/."""
+    with db() as conn:
+        count = conn.execute("SELECT COUNT(*) AS n FROM routes").fetchone()["n"]
+    if count > 0:
+        return
 
+    demo = Path(__file__).parent / "demo_data"
+    try:
+        import import_csv
+
+        import_csv.load(
+            demo / "routes.csv", demo / "stops.csv", demo / "transfers.csv"
+        )
+    except SystemExit as error:
+        print("Demo data was not loaded:", error)
+
+
+seed_demo_data_if_empty()
 # ---------- login helper ----------
 
 

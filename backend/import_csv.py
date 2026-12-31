@@ -12,8 +12,7 @@ import csv
 import re
 import sys
 from pathlib import Path
-
-from main import db
+from database import create_tables, db
 
 DATA_DIR = Path(__file__).parent / "data"
 
@@ -287,6 +286,7 @@ def load(routes_path: Path, stops_path: Path, transfers_path: Path):
 
     # ---------------- write to the database ----------------
     with db() as conn:
+        create_tables(conn)
         ids = list(routes)
         marks = ",".join("?" for _ in ids)
 
