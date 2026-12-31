@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal, Optional
 import re
+import os
 import secrets
 from auth import get_current_user, router as auth_router
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -14,9 +15,15 @@ app = FastAPI(title="BusMitra API")
 
 app.include_router(auth_router)
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

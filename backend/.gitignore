@@ -5,7 +5,5 @@ busmitra.db
 __pycache__/
 
 # Bus data files
-data/routes.csv
-data/stops.csv
-data/transfers.csv
+data/
 users.db

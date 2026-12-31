@@ -1,0 +1,10 @@
+id,operator,bus_number,status,status_note,current_stop_number
+1,government,DEMO-101,running,Demo: bus operating as scheduled.,2
+2,private,DEMO-102,delayed,Demo: running about 20 minutes late.,1
+3,government,DEMO-103,cancelled,Demo: driver on leave.,
+4,private,DEMO-104,running,Demo: bus operating as scheduled.,3
+5,government,DEMO-105,unknown,Demo: today's bus operation is not verified.,
+6,private,DEMO-106,unknown,Demo: test route for similar village names.,
+7,government,DEMO-107,running,Demo: bus operating as scheduled.,
+8,government,DEMO-108,running,Demo: local bus within Kurukshetra.,
+9,private,DEMO-109,unknown,Demo: connecting bus.,

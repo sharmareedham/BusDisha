@@ -1,0 +1,2 @@
+from_place,from_district,to_place,to_district,mode,minutes,note
+Kurukshetra New Bus Stand,,Kurukshetra Old Bus Stand,,city_bus,25,Demo: city bus runs between the two stands
