@@ -50,7 +50,7 @@ export function downloadTicketImage(ticket: Ticket) {
   // header band
   ctx.fillStyle = '#1d604b'
   ctx.fillRect(14, 14, width - 28, 74)
-  line('BusMitra', 64, 30, '#ffffff', '700')
+  line('BusDisha', 64, 30, '#ffffff', '700')
 
   let y = 128
   line('DEMO TICKET · NOT VALID FOR TRAVEL', y, 13, '#8c7135', '700')
@@ -100,7 +100,7 @@ export function downloadTicketImage(ticket: Ticket) {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `busmitra-ticket-${ticket.id}.png`
+    link.download = `busdisha-ticket-${ticket.id}.png`
     document.body.appendChild(link)
     link.click()
     link.remove()

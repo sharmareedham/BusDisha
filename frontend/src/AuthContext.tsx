@@ -7,8 +7,8 @@ import {
 } from 'react'
 import { API_URL } from './shared'
 
-const TOKEN_KEY = 'busmitra_token'
-const USER_KEY = 'busmitra_username'
+const TOKEN_KEY = 'busdisha_token'
+const USER_KEY = 'busdisha_username'
 
 function readStored(key: string): string | null {
   try {

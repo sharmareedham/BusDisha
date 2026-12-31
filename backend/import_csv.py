@@ -1,4 +1,4 @@
-"""Load routes, stops and transfers from CSV files into the BusMitra database.
+"""Load routes, stops and transfers from CSV files into the BusDisha database.
 
 Run from the backend folder, with the virtual environment active:
     py import_csv.py

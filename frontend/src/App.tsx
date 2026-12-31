@@ -15,7 +15,7 @@ function App() {
         <header className="topbar">
           <Link to="/" className="brand">
             <span className="brand-icon">B</span>
-            <span>BusMitra</span>
+            <span>BusDisha</span>
           </Link>
           <span className="tagline">Your journey, with certainty.</span>
           <AccountLink />
@@ -31,7 +31,7 @@ function App() {
         </Routes>
 
         <footer>
-          BusMitra · A student project for better bus information.
+          BusDisha · A student project for better bus information.
          <br />
            Bus data, bookings and payments are demo only.
         </footer>

@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from auth import get_current_user, router as auth_router
 from database import IS_POSTGRES, IntegrityError, create_tables, db
 
-app = FastAPI(title="BusMitra API")
+app = FastAPI(title="BusDisha API")
 
 app.include_router(auth_router)
 
@@ -21,7 +21,7 @@ allowed_origins = [
     if origin.strip()
 ]
 # Always allow the live site, even if the ALLOWED_ORIGINS setting is missing
-for origin in ("https://busmitra-red.vercel.app",):
+for origin in ("https://busdisha.vercel.app",):
     if origin not in allowed_origins:
         allowed_origins.append(origin)
 
@@ -196,14 +196,14 @@ class ReportIn(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to BusMitra!"}
+    return {"message": "Welcome to BusDisha!"}
 
 
 @app.get("/api/health")
 def health():
     return {
         "status": "ok",
-        "project": "BusMitra",
+        "project": "BusDisha",
         "message": "Backend is running",
     }
 

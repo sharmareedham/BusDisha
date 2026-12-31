@@ -204,7 +204,7 @@ function BookingPage() {
 
               <div className="pay-qr">
                 <QRCodeSVG
-                  value={`BUSMITRA DEMO PAYMENT | INR ${fare} | NOT A REAL UPI LINK`}
+                  value={`BUSDISHA DEMO PAYMENT | INR ${fare} | NOT A REAL UPI LINK`}
                   size={170}
                 />
               </div>

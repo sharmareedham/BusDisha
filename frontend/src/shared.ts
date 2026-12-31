@@ -66,7 +66,7 @@ export type RecentSearch = {
   to: string
 }
 
-const RECENT_KEY = 'busmitra_recent_searches'
+const RECENT_KEY = 'busdisha_recent_searches'
 const MAX_RECENT = 5
 
 export function getRecentSearches(): RecentSearch[] {

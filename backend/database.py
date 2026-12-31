@@ -1,7 +1,7 @@
 """Database connection that works with SQLite (local) and PostgreSQL (deployed).
 
 If the DATABASE_URL environment variable is set, PostgreSQL is used.
-Otherwise a local SQLite file (busmitra.db) is used.
+Otherwise a local SQLite file (busdisha.db) is used.
 """
 
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
-SQLITE_PATH = Path(__file__).parent / "busmitra.db"
+SQLITE_PATH = Path(__file__).parent / "busdisha.db"
 
 if IS_POSTGRES:
     import psycopg
