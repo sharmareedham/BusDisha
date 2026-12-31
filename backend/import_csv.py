@@ -335,9 +335,10 @@ def load(routes_path: Path, stops_path: Path, transfers_path: Path):
                 key = (s["place"], s["district"])
                 if key not in place_ids:
                     cursor = conn.execute(
-                        "INSERT INTO places (name, district) VALUES (?, ?)", key
+                        "INSERT INTO places (name, district) VALUES (?, ?) RETURNING id",
+                        key,
                     )
-                    place_ids[key] = cursor.lastrowid
+                    place_ids[key] = cursor.fetchone()["id"]
 
                 conn.execute(
                     """

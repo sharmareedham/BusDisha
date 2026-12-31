@@ -1,15 +1,15 @@
-import sqlite3
-from contextlib import contextmanager
-from datetime import datetime, timedelta
-from pathlib import Path
-from typing import Literal, Optional
-import re
 import os
+import re
 import secrets
-from auth import get_current_user, router as auth_router
+from datetime import datetime, timedelta
+from typing import Literal, Optional
+
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+from auth import get_current_user, router as auth_router
+from database import IS_POSTGRES, IntegrityError, create_tables, db
 
 app = FastAPI(title="BusMitra API")
 
@@ -30,105 +30,23 @@ app.add_middleware(
 )
 
 # ======================================================================
-# Database (SQLite). The file busmitra.db is created next to this file.
+# Database: SQLite on your laptop, PostgreSQL when DATABASE_URL is set.
+# The connection and the tables are defined in database.py.
 # Routes and stops are loaded from CSV files with:  py import_csv.py
 # ======================================================================
-
-DB_PATH = Path(__file__).parent / "busmitra.db"
 
 DISRUPTION_THRESHOLD = 5          # "didn't come" reports needed
 DISRUPTION_WINDOW_MINUTES = 30    # ...within this many minutes
 
 
-@contextmanager
-def db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA foreign_keys = ON")
-    try:
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
-
-
-def create_tables(conn):
-    conn.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS places (
-            id       INTEGER PRIMARY KEY AUTOINCREMENT,
-            name     TEXT NOT NULL,
-            district TEXT NOT NULL DEFAULT '',
-            UNIQUE (name, district)
-        );
-
-        CREATE TABLE IF NOT EXISTS routes (
-            id           INTEGER PRIMARY KEY,
-            operator     TEXT NOT NULL DEFAULT 'unknown',
-            bus_number   TEXT NOT NULL DEFAULT '',
-            origin       TEXT NOT NULL,
-            destination  TEXT NOT NULL,
-            departure    TEXT NOT NULL,
-            status       TEXT NOT NULL DEFAULT 'unknown',
-            status_note  TEXT NOT NULL DEFAULT '',
-            current_stop INTEGER
-        );
-
-        CREATE TABLE IF NOT EXISTS stops (
-            id       INTEGER PRIMARY KEY AUTOINCREMENT,
-            route_id INTEGER NOT NULL REFERENCES routes(id),
-            position INTEGER NOT NULL,
-            place_id INTEGER NOT NULL REFERENCES places(id),
-            time     TEXT NOT NULL,
-            platform TEXT,
-            lat      REAL NOT NULL,
-            lng      REAL NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS reports (
-            id       INTEGER PRIMARY KEY AUTOINCREMENT,
-            route_id INTEGER NOT NULL REFERENCES routes(id),
-            type     TEXT NOT NULL,
-            created  TEXT NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS transfers (
-            id            INTEGER PRIMARY KEY AUTOINCREMENT,
-            from_place_id INTEGER NOT NULL REFERENCES places(id),
-            to_place_id   INTEGER NOT NULL REFERENCES places(id),
-            mode          TEXT NOT NULL DEFAULT 'walk',
-            minutes       INTEGER NOT NULL DEFAULT 10,
-            note          TEXT NOT NULL DEFAULT ''
-        );
-        
-        CREATE TABLE IF NOT EXISTS tickets (
-            id             TEXT PRIMARY KEY,
-            user_id        INTEGER NOT NULL,
-            route_id       INTEGER NOT NULL,
-            bus_number     TEXT NOT NULL,
-            operator       TEXT NOT NULL,
-            from_stop      TEXT NOT NULL,
-            to_stop        TEXT NOT NULL,
-            departure      TEXT NOT NULL,
-            passengers     INTEGER NOT NULL,
-            passenger_name TEXT NOT NULL,
-            phone          TEXT NOT NULL,
-            fare           INTEGER NOT NULL,
-            payment_method TEXT NOT NULL,
-            txn_id         TEXT NOT NULL,
-            status         TEXT NOT NULL DEFAULT 'confirmed',
-            booked_at      TEXT NOT NULL,
-            cancelled_at   TEXT
-        );
-        """
-    )
-
-
 def migrate(conn):
     """Adds user_id to reports (for databases created before login existed)."""
-    columns = [r["name"] for r in conn.execute("PRAGMA table_info(reports)")]
-    if "user_id" not in columns:
-        conn.execute("ALTER TABLE reports ADD COLUMN user_id INTEGER")
+    if IS_POSTGRES:
+        conn.execute("ALTER TABLE reports ADD COLUMN IF NOT EXISTS user_id INTEGER")
+    else:
+        columns = [r["name"] for r in conn.execute("PRAGMA table_info(reports)")]
+        if "user_id" not in columns:
+            conn.execute("ALTER TABLE reports ADD COLUMN user_id INTEGER")
 
     # One report per person, per bus, per day. Older reports with no
     # user are left out of this rule.
@@ -192,11 +110,12 @@ def count_recent_not_came(conn, route_id: int) -> int:
     cutoff = (
         datetime.now() - timedelta(minutes=DISRUPTION_WINDOW_MINUTES)
     ).isoformat(timespec="seconds")
-    return conn.execute(
-        "SELECT COUNT(*) FROM reports "
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM reports "
         "WHERE route_id = ? AND type = 'not_came' AND created >= ?",
         (route_id, cutoff),
-    ).fetchone()[0]
+    ).fetchone()
+    return row["n"]
 
 
 def with_report_info(conn, route: dict) -> dict:
@@ -352,7 +271,7 @@ def add_report(
                     user["id"],
                 ),
             )
-        except sqlite3.IntegrityError:
+        except IntegrityError:
             # two requests at the same moment: the database rule caught it
             raise HTTPException(
                 status_code=409,
@@ -360,7 +279,9 @@ def add_report(
             )
 
         return build_report_summary(conn, route_id, user["id"])
-    # ---------- Tickets (demo booking) ----------
+
+
+# ---------- Tickets (demo booking) ----------
 
 FARE_PER_STOP = 10  # rupees per stop, per person. Keep the same as in shared.ts
 PAYMENT_METHODS = {"GPay", "PhonePe", "Paytm", "UPI QR"}
@@ -473,7 +394,7 @@ def create_ticket(data: TicketIn, user: dict = Depends(get_current_user)):
 def list_tickets(user: dict = Depends(get_current_user)):
     with db() as conn:
         rows = conn.execute(
-            "SELECT * FROM tickets WHERE user_id = ? ORDER BY booked_at DESC, rowid DESC",
+            "SELECT * FROM tickets WHERE user_id = ? ORDER BY booked_at DESC, id DESC",
             (user["id"],),
         ).fetchall()
         return [public_ticket(r) for r in rows]

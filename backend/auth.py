@@ -2,16 +2,14 @@ import hashlib
 import hmac
 import re
 import secrets
-import sqlite3
 import time
-from contextlib import contextmanager
-from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel
 
-DB_PATH = Path(__file__).parent / "users.db"
+from database import FLOAT, PRIMARY_KEY, IntegrityError, db
+
 SESSION_DAYS = 30
 USERNAME_RE = re.compile(r"^[a-z0-9_]{3,20}$")
 MAX_FAILED = 5  # wrong passwords allowed per username...
@@ -21,32 +19,21 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 failed_logins: dict[str, list[float]] = {}
 
 
-@contextmanager
-def db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    try:
-        yield conn
-        conn.commit()
-    finally:
-        conn.close()
-
-
 def init_db():
     with db() as conn:
         conn.execute(
-            """CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
+            f"""CREATE TABLE IF NOT EXISTS users (
+                id {PRIMARY_KEY},
                 username TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
-                created_at REAL NOT NULL
+                created_at {FLOAT} NOT NULL
             )"""
         )
         conn.execute(
-            """CREATE TABLE IF NOT EXISTS sessions (
+            f"""CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY,
                 user_id INTEGER NOT NULL,
-                expires_at REAL NOT NULL
+                expires_at {FLOAT} NOT NULL
             )"""
         )
 
@@ -120,12 +107,14 @@ def register(data: Credentials):
     with db() as conn:
         try:
             cursor = conn.execute(
-                "INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, ?)",
+                "INSERT INTO users (username, password_hash, created_at) "
+                "VALUES (?, ?, ?) RETURNING id",
                 (username, hash_password(data.password), time.time()),
             )
-        except sqlite3.IntegrityError:
+            user_id = cursor.fetchone()["id"]
+        except IntegrityError:
             raise HTTPException(status_code=409, detail="That username is already taken.")
-        token = create_session(conn, cursor.lastrowid)
+        token = create_session(conn, user_id)
     return {"token": token, "username": username}
 
 
